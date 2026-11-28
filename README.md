@@ -2,9 +2,6 @@
 
 Predicts **next-day temperature**, **next-day weather condition**, and a **recursive 7-day temperature forecast** from historical daily weather data. Includes a Streamlit web app for interactive forecasting.
 
-**Course:** AI (5C), Bahria University, Islamabad — Semester Project
-**Instructor:** Ms Afrah Naeem
-
 **Team**
 
 | Name | Roll No. |
