@@ -1,159 +1,281 @@
 # AI Weather Prediction
 
-Predicts **next-day temperature**, **next-day weather condition**, and a **recursive 7-day temperature forecast** from historical daily weather data. Includes a Streamlit web app for interactive forecasting.
+A Machine Learning-based weather prediction system that forecasts next-day temperature, next-day weather conditions, and temperature for the next 7 days using historical weather data. The project also includes an interactive Streamlit web application.
 
-**Team**
+## 1. Project Title and Team Members
 
-| Name | Roll No. |
-|---|---|
+**Project:** AI Weather Prediction
+
+| Team Member | Roll Number |
+|---|---:|
 | Muskan Akasha | 102 |
 | Sumair Ahmed | 119 |
 
----
+## 2. Project Description
 
-## Problem
+Weather forecasting helps people understand upcoming weather conditions and plan their daily activities. This project uses historical weather observations and Machine Learning algorithms to predict the next day's average temperature and weather condition.
 
-Given today's weather and the previous week's temperatures, forecast tomorrow's temperature and weather condition, then extend the temperature forecast to 7 days by feeding each prediction back into the model.
+It also generates a recursive 7-day temperature forecast by using each predicted temperature as an input for the following day's prediction. An interactive Streamlit application allows users to enter weather information and view the forecasts.
 
-## Dataset
+## 3. Requirements and Installation
 
-- **Source:** "Weather in Szeged 2006–2016" (hourly observations, Szeged, Hungary) — `weatherHistory.csv` (~96k hourly rows).
-- **Processed data:** `processed_weather.csv` — 4,010 daily rows (2006-01-09 to 2016-12-31), created by `preprocess.py`. Preprocessing steps:
-  1. Parse dates, sort chronologically and drop duplicate timestamps.
-  2. Fill missing values (median for numeric columns, mode for categorical).
-  3. Aggregate hourly rows to daily values: mean for numeric columns, circular mean for wind bearing, mode for the weather summary.
-  4. Reindex to continuous calendar days and forward-fill any gaps (past values only).
-  5. Build features: calendar features for the day being predicted, temperature lags (1, 2, 7 days) and rolling means (3 and 7 days).
-  6. Build targets: next day's temperature (`target_next_day_temp`) and next day's weather summary (`target_next_day_summary`).
-- **Split:** 80/20 **chronological** (3,208 train / 802 test). No shuffling, so the test set is strictly later in time than the training set.
+### Software Requirements
 
-## Models
+- **Python:** 3.10 or later (developed using Python 3.12).
+- **Operating System:** Windows, macOS, or Linux.
+- **IDE/Environment:** VS Code, PyCharm, or a terminal.
 
-| Task | Main model | Comparison model |
-|---|---|---|
-| Temperature (regression) | Linear Regression | XGBoost Regressor |
-| Weather condition (classification) | Random Forest | XGBoost Classifier |
+### Required Python Libraries
 
-## Results (test set, 802 days)
+All required libraries are listed in `requirements.txt`.
 
-**Next-day temperature**
+| Library | Purpose |
+|---|---|
+| scikit-learn | Machine Learning models and evaluation |
+| NumPy | Numerical calculations |
+| Pandas | Data processing and manipulation |
+| Joblib | Saving and loading trained models |
+| XGBoost | Comparison Machine Learning models |
+| Matplotlib | Generating graphs and visualizations |
+| Streamlit | Interactive web application |
+| Altair | Data visualization support |
 
-| Model | MAE (°C) | RMSE (°C) | R² |
-|---|---|---|---|
-| Baseline: tomorrow = today | 1.51 | 2.05 | 0.940 |
-| Linear Regression | 1.41 | 1.88 | 0.949 |
-| XGBoost Regressor | 1.41 | 1.82 | 0.952 |
+### Installation Steps
 
-**Next-day weather condition**
-
-| Model | Accuracy | Weighted F1 | Macro F1 |
-|---|---|---|---|
-| Baseline: always "Partly Cloudy" | 0.304 | 0.142 | 0.047 |
-| Random Forest | 0.444 | 0.415 | 0.167 |
-| XGBoost Classifier | 0.469 | 0.448 | — |
-
-**Recursive 7-day temperature MAE (°C)** — error grows with horizon from about 1.4 (day 1) to about 3.8 (day 7). Full per-day table is printed by `test.py` and plotted in `figures/figure3.png`.
-
-Figures produced by `test.py`: `figures/figure1.png` (actual vs predicted), `figures/figure2.png` (Random Forest confusion matrix), `figures/figure3.png` (7-day error).
-
-## Ablation and error analysis
-
-`analysis.py` retrains the models with one feature group removed at a time (results in `results/ablation.csv`). Note that this retrained "all features" row differs slightly from the saved Random Forest above, so compare each row to the reference row only.
-
-| Setting | LR MAE | XGB MAE | RF Accuracy |
-|---|---|---|---|
-| All features (reference) | 1.411 | 1.414 | 0.436 |
-| Without lag + rolling features | 1.467 | 1.404 | 0.414 |
-| Without calendar features | 1.438 | 1.465 | 0.415 |
-| Without humidity, wind, visibility, pressure | 1.452 | 1.484 | 0.360 |
-
-Findings:
-- Today's temperature already carries most of the signal for temperature forecasting; lag and rolling features add very little (and do not help XGBoost at all).
-- The other weather measurements matter most for weather-condition classification (accuracy drops from 0.436 to 0.360 without them).
-- Temperature error is largest in January and April (MAE about 1.7–1.8 °C) and smallest in December (1.0 °C). About 10% of test days have an error above 3 °C; the five worst misses (6.6–7.9 °C) are sudden temperature swings that a model using only past temperatures cannot anticipate.
-- The classifier mainly confuses neighbouring cloud levels (Mostly Cloudy ↔ Partly Cloudy ↔ Overcast). It never correctly predicts "Clear" (51 test days) or any of the rare classes, which have 1–3 test examples each.
-
-## Project structure
-
-```
-.
-├── app.py                  # Streamlit web app
-├── preprocess.py           # Hourly -> daily data, features and targets
-├── train.py                # Trains all four models, saves them
-├── test.py                 # Evaluates models, generates figures
-├── analysis.py             # Baselines, ablation study, error analysis
-├── results/                # CSV outputs and figure4.png from analysis.py
-├── processed_weather.csv   # Daily dataset (created by preprocess.py)
-├── weatherHistory.csv      # Original hourly dataset
-├── model_reg.pkl           # Saved regression models   (created by train.py)
-├── model_clf.pkl           # Saved classification models (created by train.py)
-├── features.pkl            # Feature names + label encoder (created by train.py)
-├── figures/                 # Visualizations
-├── requirements.txt
-└── README.md
-```
-
-## Setup
-
-Requires Python 3.10+ (developed on 3.12).
+**Step 1: Clone the GitHub repository**
 
 ```bash
 git clone https://github.com/oshaka-33/Weather-Prediction-AI.git
 cd Weather-Prediction-AI
+```
 
+**Step 2: Create a virtual environment**
+
+```bash
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+```
 
+**Step 3: Activate the virtual environment**
+
+For Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+For macOS/Linux:
+
+```bash
+source venv/bin/activate
+```
+
+**Step 4: Install the required libraries**
+
+```bash
 pip install -r requirements.txt
 ```
 
-## Usage
+## 4. How to Run the Project
 
-Run everything from the project folder (files are loaded by relative path).
+Run the following commands from the main project folder, in the order shown.
 
-**1. Preprocess the data** (optional: `processed_weather.csv` is already included; this regenerates it from `weatherHistory.csv`)
+### Step 1: Preprocess the Dataset (Optional)
 
 ```bash
 python preprocess.py
 ```
 
-**2. Train the models** (regenerates the three `.pkl` files)
+This processes the original hourly weather dataset, converts it into daily observations, handles missing values, and creates the features and target variables.
+
+The project already includes `processed_weather.csv`, so this step can be skipped if you want to use the included processed dataset.
+
+### Step 2: Train the Machine Learning Models
 
 ```bash
 python train.py
 ```
 
-**3. Evaluate** (prints metrics and regenerates the three figures)
+This trains the regression and classification models and saves the trained models and feature information as:
+
+- `model_reg.pkl`
+- `model_clf.pkl`
+- `features.pkl`
+
+Run this step before testing or launching the application if you have regenerated the dataset or want to retrain the models.
+
+### Step 3: Test the Models
 
 ```bash
 python test.py
 ```
 
-**4. Baselines, ablation and error analysis** (saves CSVs and `figure4.png` in `results/`)
+This evaluates the trained models using the test dataset and displays performance metrics. It also generates three visualizations in the `figures/` folder.
+
+### Step 4: Perform Baseline Comparison and Error Analysis
 
 ```bash
 python analysis.py
 ```
 
-**5. Launch the web app**
+This performs baseline comparison, an ablation study, and error analysis. The results are saved in the `results/` folder.
+
+### Step 5: Launch the Web Application
 
 ```bash
 streamlit run app.py
 ```
 
-Enter today's weather and the previous 7 days' temperatures, then press **Predict** to get tomorrow's forecast and a 7-day outlook.
+The Streamlit application will open in your browser.
 
-## How the 7-day forecast works
+Enter today's weather information and the previous 7 days' temperatures, then click the **Predict** button to generate the forecast.
 
-Each day's predicted temperature is appended to the temperature history, and the lag and rolling-mean features are recomputed for the next day. Humidity, wind, visibility and pressure are held at their starting values because future measurements are not available. This is why error increases with forecast horizon.
+## 5. Expected Output
 
-## Limitations
+When the project runs successfully, the following outputs should be available:
 
-- Trained on one location (Szeged, Hungary); forecasts for other climates will not be reliable.
-- Weather-condition classification is difficult: there are 13 classes, most of them rare, so accuracy is modest (about 47%).
-- Linear Regression and XGBoost perform almost identically for temperature, and both beat the "tomorrow = today" baseline by only about 0.1 °C MAE. Today's temperature carries most of the predictive signal.
-- Non-temperature inputs are not forecast in the 7-day mode.
+### A. Model Training
 
-## Future work
+- Trained regression models for temperature prediction.
+- Trained classification models for weather-condition prediction.
+- Saved model files and feature information.
 
-Add a validation set and hyperparameter tuning, try sequence models (e.g. LSTM), and forecast humidity/pressure alongside temperature.
+### B. Model Evaluation
+
+The testing program displays evaluation metrics, including:
+
+- Mean Absolute Error (MAE)
+- Root Mean Squared Error (RMSE)
+- R-squared (R²)
+- Accuracy
+- F1-score
+
+It also generates the following visualizations:
+
+- `figures/figure1.png` – Actual vs. predicted temperature.
+- `figures/figure2.png` – Random Forest confusion matrix.
+- `figures/figure3.png` – Recursive 7-day forecasting error.
+
+### C. Analysis Results
+
+The analysis program generates CSV reports for baseline comparisons, ablation experiments, classification performance, monthly errors, and worst prediction days. It also generates `results/figure4.png`.
+
+### D. Streamlit Web Application
+
+The application displays an interactive weather prediction interface. After entering the required weather information and clicking **Predict**, the user can view:
+
+- Tomorrow's predicted temperature and weather condition.
+- A 7-day temperature and weather-condition forecast.
+- Weather forecast cards.
+- A temperature trend graph.
+- A detailed forecast table.
+
+## 6. Project Files and Folder Structure
+
+```text
+Weather-Prediction-AI/
+│
+├── app.py
+├── preprocess.py
+├── train.py
+├── test.py
+├── analysis.py
+│
+├── weatherHistory.csv
+├── processed_weather.csv
+│
+├── model_reg.pkl
+├── model_clf.pkl
+├── features.pkl
+│
+├── requirements.txt
+├── README.md
+├── LICENSE
+├── .gitignore
+│
+├── figures/
+│   ├── figure1.png
+│   ├── figure2.png
+│   ├── figure3.png
+│   └── figure4.png
+│
+└── results/
+    ├── ablation.csv
+    ├── baselines.csv
+    ├── per_class_report.csv
+    ├── monthly_mae.csv
+    ├── worst_days.csv
+    └── figure4.png
+```
+
+### Description of Main Files
+
+| File/Folder | Purpose |
+|---|---|
+| `app.py` | Runs the interactive Streamlit weather prediction application. |
+| `preprocess.py` | Cleans and processes hourly weather data into daily observations and creates features and targets. |
+| `train.py` | Trains the regression and classification models and saves them. |
+| `test.py` | Evaluates the trained models and generates performance graphs. |
+| `analysis.py` | Performs baseline comparisons, ablation study, and error analysis. |
+| `weatherHistory.csv` | Original historical hourly weather dataset. |
+| `processed_weather.csv` | Cleaned daily weather dataset used for training and testing. |
+| `model_reg.pkl` | Contains the saved temperature regression models. |
+| `model_clf.pkl` | Contains the saved weather-condition classification models. |
+| `features.pkl` | Stores feature information and the label encoder. |
+| `requirements.txt` | Lists all Python libraries required by the project. |
+| `README.md` | Contains project information and instructions. |
+| `LICENSE` | Contains the project's license information. |
+| `.gitignore` | Specifies files Git should ignore. |
+| `figures/` | Stores visualizations generated during model testing and analysis. |
+| `results/` | Stores CSV evaluation reports and the analysis visualization. |
+
+## 7. Machine Learning Models and Results
+
+The project uses four Machine Learning models:
+
+| Prediction Task | Main Model | Comparison Model |
+|---|---|---|
+| Temperature Prediction | Linear Regression | XGBoost Regressor |
+| Weather Condition Prediction | Random Forest Classifier | XGBoost Classifier |
+
+### Next-Day Temperature Results
+
+| Model | MAE (°C) | RMSE (°C) | R² |
+|---|---:|---:|---:|
+| Baseline: Tomorrow = Today | 1.51 | 2.05 | 0.940 |
+| Linear Regression | 1.41 | 1.88 | 0.949 |
+| XGBoost Regressor | 1.41 | 1.82 | 0.952 |
+
+### Next-Day Weather Condition Results
+
+| Model | Accuracy | Weighted F1 |
+|---|---:|---:|
+| Baseline: Always Partly Cloudy | 0.304 | 0.142 |
+| Random Forest | 0.444 | 0.415 |
+| XGBoost Classifier | 0.469 | 0.448 |
+
+The recursive 7-day temperature forecast shows increasing prediction error with each forecast day, reaching approximately 3.8°C MAE on day 7.
+
+## 8. How the 7-Day Forecast Works
+
+The system predicts the next day's temperature using the trained regression model. The predicted temperature is then added to the historical temperature sequence and used to calculate updated lag and rolling-mean features for the following day.
+
+This process repeats until all seven days have been predicted. Since future humidity, wind, visibility, and pressure measurements are unavailable, these values are kept at their starting values throughout the 7-day forecast.
+
+## 9. Limitations
+
+- The dataset represents weather observations from Szeged, Hungary, so predictions may not be reliable for other geographical locations.
+- Weather-condition classification is challenging because the dataset contains 13 classes, with some classes having very few examples.
+- Temperature prediction errors increase over longer forecast periods.
+- The 7-day forecast does not predict future humidity, wind, visibility, or pressure values.
+
+## 10. Future Improvements
+
+- Introduce a separate validation set and perform hyperparameter tuning.
+- Experiment with sequence-based models such as LSTM.
+- Improve classification performance for rare weather conditions.
+- Extend forecasting to additional weather measurements, including humidity and pressure.
+
+## GitHub Repository
+
+**Project Source Code:**  
+https://github.com/oshaka-33/Weather-Prediction-AI
