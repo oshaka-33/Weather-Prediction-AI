@@ -27,8 +27,6 @@ Given today's weather and the previous week's temperatures, forecast tomorrow's 
   6. Build targets: next day's temperature (`target_next_day_temp`) and next day's weather summary (`target_next_day_summary`).
 - **Split:** 80/20 **chronological** (3,208 train / 802 test). No shuffling, so the test set is strictly later in time than the training set.
 
-> Note: `Loud Cover` (the dataset's spelling of cloud cover) is 0 for every row, so it carries no information for the models.
-
 ## Models
 
 | Task | Main model | Comparison model |
@@ -100,8 +98,8 @@ Findings:
 Requires Python 3.10+ (developed on 3.12).
 
 ```bash
-git clone <YOUR_REPO_URL>
-cd <YOUR_REPO_NAME>
+git clone https://github.com/oshaka-33/Weather-Prediction-AI.git
+cd Weather-Prediction-AI
 
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -152,7 +150,7 @@ Each day's predicted temperature is appended to the temperature history, and the
 ## Limitations
 
 - Trained on one location (Szeged, Hungary); forecasts for other climates will not be reliable.
-- Weather-condition classification is difficult: there are 13 classes, most of them rare, so accuracy is modest (about 44–47%).
+- Weather-condition classification is difficult: there are 13 classes, most of them rare, so accuracy is modest (about 47%).
 - Linear Regression and XGBoost perform almost identically for temperature, and both beat the "tomorrow = today" baseline by only about 0.1 °C MAE. Today's temperature carries most of the predictive signal.
 - Non-temperature inputs are not forecast in the 7-day mode.
 
