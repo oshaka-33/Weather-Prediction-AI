@@ -95,10 +95,11 @@ The project already includes `processed_weather.csv`, so this step can be skippe
 python train.py
 ```
 
-This trains the regression and classification models and saves the trained models and feature information as:
+This trains the regression, weather-condition classification, and wet/high-humidity risk models and saves the trained models and feature information as:
 
 - `model_reg.pkl`
 - `model_clf.pkl`
+- `model_precip.pkl`
 - `features.pkl`
 
 Run this step before testing or launching the application if you have regenerated the dataset or want to retrain the models.
@@ -109,7 +110,7 @@ Run this step before testing or launching the application if you have regenerate
 python test.py
 ```
 
-This evaluates the trained models using the test dataset and displays performance metrics. It also generates three visualizations in the `figures/` folder.
+This evaluates the trained models using the test dataset and displays performance metrics. It also generates four visualizations in the `figures/` folder.
 
 ### Step 4: Perform Baseline Comparison and Error Analysis
 
@@ -153,6 +154,7 @@ It also generates the following visualizations:
 
 - `figures/figure1.png` – Actual vs. predicted temperature.
 - `figures/figure2.png` – Random Forest confusion matrix.
+- `figures/figure_precip_roc.png` – Wet / high-humidity risk ROC curve.
 - `figures/figure3.png` – Recursive 7-day forecasting error.
 
 ### C. Analysis Results
@@ -163,8 +165,8 @@ The analysis program generates CSV reports for baseline comparisons, ablation ex
 
 The application displays an interactive weather prediction interface. After entering the required weather information and clicking **Predict**, the user can view:
 
-- Tomorrow's predicted temperature and weather condition.
-- A 7-day temperature and weather-condition forecast.
+- Tomorrow's predicted temperature, weather condition, and wet/high-humidity risk.
+- A 7-day temperature, weather-condition, and wet-risk forecast.
 - Weather forecast cards.
 - A temperature trend graph.
 - A detailed forecast table.
@@ -185,6 +187,7 @@ Weather-Prediction-AI/
 │
 ├── model_reg.pkl
 ├── model_clf.pkl
+├── model_precip.pkl
 ├── features.pkl
 │
 ├── requirements.txt
@@ -196,7 +199,7 @@ Weather-Prediction-AI/
 │   ├── figure1.png
 │   ├── figure2.png
 │   ├── figure3.png
-│   └── figure4.png
+│   └── figure_precip_roc.png
 │
 └── results/
     ├── ablation.csv
@@ -219,8 +222,9 @@ Weather-Prediction-AI/
 | `weatherHistory.csv` | Original historical hourly weather dataset. |
 | `processed_weather.csv` | Cleaned daily weather dataset used for training and testing. |
 | `model_reg.pkl` | Contains the saved temperature regression models. |
-| `model_clf.pkl` | Contains the saved weather-condition classification models. |
-| `features.pkl` | Stores feature information and the label encoder. |
+| `model_clf.pkl` | Contains the saved 3-class weather-condition classification models. |
+| `model_precip.pkl` | Contains the saved binary wet / high-humidity risk classifiers. |
+| `features.pkl` | Stores the 15 feature names, split index, and the label encoder. |
 | `requirements.txt` | Lists all Python libraries required by the project. |
 | `README.md` | Contains project information and instructions. |
 | `LICENSE` | Contains the project's license information. |
@@ -230,12 +234,13 @@ Weather-Prediction-AI/
 
 ## 7. Machine Learning Models and Results
 
-The project uses four Machine Learning models:
+The project uses six Machine Learning models across three tasks (using 15 daily features after removing the constant `Loud Cover` column and non-generalizing `year`):
 
 | Prediction Task | Main Model | Comparison Model |
 |---|---|---|
 | Temperature Prediction | Linear Regression | XGBoost Regressor |
-| Weather Condition Prediction | Random Forest Classifier | XGBoost Classifier |
+| Weather Condition Prediction (3 classes) | Random Forest Classifier | XGBoost Classifier |
+| Wet / High-Humidity Risk (Binary) | Random Forest Classifier | XGBoost Classifier |
 
 ### Next-Day Temperature Results
 
@@ -243,17 +248,26 @@ The project uses four Machine Learning models:
 |---|---:|---:|---:|
 | Baseline: Tomorrow = Today | 1.51 | 2.05 | 0.940 |
 | Linear Regression | 1.41 | 1.88 | 0.949 |
-| XGBoost Regressor | 1.41 | 1.82 | 0.952 |
+| XGBoost Regressor | 1.41 | 1.83 | 0.952 |
 
-### Next-Day Weather Condition Results
+### Next-Day Weather Condition Results (Clear / Cloudy / Foggy)
 
-| Model | Accuracy | Weighted F1 |
-|---|---:|---:|
-| Baseline: Always Partly Cloudy | 0.304 | 0.142 |
-| Random Forest | 0.444 | 0.415 |
-| XGBoost Classifier | 0.469 | 0.448 |
+| Model | Accuracy | Balanced Acc | Weighted F1 | Macro F1 |
+|---|---:|---:|---:|---:|
+| Baseline: Always Predict Cloudy | 0.858 | 0.333 | 0.792 | 0.308 |
+| Random Forest (`balanced`) | 0.814 | 0.492 | 0.813 | 0.490 |
+| XGBoost Classifier (`balanced`) | 0.672 | 0.620 | 0.726 | 0.475 |
 
-The recursive 7-day temperature forecast shows increasing prediction error with each forecast day, reaching approximately 3.8°C MAE on day 7.
+### Next-Day Wet / High-Humidity Risk Results (Humidity ≥ 85% or Rain/Snow Keyword)
+
+| Model | Accuracy | F1 Score | ROC-AUC |
+|---|---:|---:|---:|
+| Baseline: Majority Class (0) | 0.697 | — | — |
+| Baseline: Today's Humidity ≥ 0.85 | 0.830 | 0.720 | — |
+| Random Forest (`balanced`) | 0.817 | 0.698 | 0.880 |
+| XGBoost Classifier (`balanced`) | 0.801 | 0.709 | 0.889 |
+
+The recursive 7-day temperature forecast shows increasing prediction error with each forecast day (reliable for roughly the first 3 days, reaching approximately 3.88°C MAE for Linear Regression and 3.70°C MAE for XGBoost on day 7).
 
 ## 8. How the 7-Day Forecast Works
 
@@ -264,8 +278,9 @@ This process repeats until all seven days have been predicted. Since future humi
 ## 9. Limitations
 
 - The dataset represents weather observations from Szeged, Hungary, so predictions may not be reliable for other geographical locations.
-- Weather-condition classification is challenging because the dataset contains 13 classes, with some classes having very few examples.
-- Temperature prediction errors increase over longer forecast periods.
+- Weather-condition classification is heavily imbalanced (~85% of days are `Cloudy`), so balanced models improve minority-class recall (`Foggy`, `Clear`) and Macro F1 while scoring lower raw accuracy than a trivial "always Cloudy" baseline.
+- `weatherHistory.csv` has no rainfall-amount column and `Precip Type` is populated on ~99.5% of rows; therefore `target_next_day_rain` primarily measures high-humidity (≥85%) / wet-weather risk rather than measured rainfall volume.
+- Recursive temperature prediction errors grow over longer horizons and are most useful for the first ~3 days (from day 4 onward, climatological monthly averages perform similarly or better).
 - The 7-day forecast does not predict future humidity, wind, visibility, or pressure values.
 
 ## 10. Future Improvements
